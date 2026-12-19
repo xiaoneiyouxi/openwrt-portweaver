@@ -1,0 +1,41 @@
+name: HM2004 PortWeaver package test
+
+on:
+  push:
+    branches: [hm2004-dashboard-test]
+    paths:
+      - "package/portweaver/**"
+      - ".github/workflows/build-hm2004-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout package feed
+        uses: actions/checkout@v4
+      - name: Build PortWeaver for PonWrt HM2004-DU (AArch64 Cortex-A53)
+        uses: openwrt/gh-action-sdk@main
+        env:
+          FEEDNAME: custom
+          PACKAGES: portweaver
+          ARCH: aarch64_cortex-a53-25.12.5
+          V: s
+      - name: Verify APK output
+        shell: bash
+        run: |
+          set -euo pipefail
+          find bin -type f -name 'portweaver*.apk' -print -exec ls -lh {} \;
+          test -n "$(find bin -type f -name 'portweaver*.apk' -print -quit)"
+      - name: Upload HM2004 test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: portweaver-hm2004-aarch64-cortex-a53
+          path: |
+            bin/packages/*/custom/portweaver*.apk
+            bin/targets/*/*/packages/portweaver*.apk
+          if-no-files-found: error
+          retention-days: 14
