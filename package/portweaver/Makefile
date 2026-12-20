@@ -81,9 +81,9 @@ endef
 define BuildVariant
 	cd "$(PKG_BUILD_DIR)" && \
 	if [ ! -f build.zig ]; then \
-		build_file="$(find . -mindepth 2 -type f -name build.zig -print -quit)"; \
-		[ -n "$build_file" ] || { echo "PortWeaver build.zig not found under $(PKG_BUILD_DIR)" >&2; exit 1; }; \
-		cd "$(dirname "$build_file")"; \
+		build_file="$$(find . -mindepth 2 -type f -name build.zig -print -quit)"; \
+		[ -n "$$build_file" ] || { echo "PortWeaver build.zig not found under $(PKG_BUILD_DIR)" >&2; exit 1; }; \
+		cd "$$(dirname "$$build_file")"; \
 	fi && \
 	$(1) build \
 		-Dtarget=$(ZIG_TARGET) \
