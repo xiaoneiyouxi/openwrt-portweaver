@@ -15,6 +15,7 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'scripts/generate-luci-package.mjs'
+      - '.github/workflows/build-luci-package.yml'
 
 permissions:
   contents: write
