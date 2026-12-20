@@ -1,41 +1,25 @@
-name: HM2004 PortWeaver package test
+name: HM2004 PortWeaver package and firmware test
 
 on:
   push:
     branches: [hm2004-dashboard-test]
     paths:
       - "package/portweaver/**"
+      - "package/luci-app-portweaver/**"
       - ".github/workflows/build-hm2004-test.yml"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  actions: write
+  contents: write
 
 jobs:
-  build:
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout package feed
-        uses: actions/checkout@v4
-      - name: Build PortWeaver for PonWrt HM2004-DU (AArch64 Cortex-A53)
-        uses: openwrt/gh-action-sdk@main
-        env:
-          FEEDNAME: custom
-          PACKAGES: portweaver
-          ARCH: aarch64_cortex-a53-25.12.5
-          V: s
-      - name: Verify APK output
-        shell: bash
-        run: |
-          set -euo pipefail
-          find bin -type f -name 'portweaver*.apk' -print -exec ls -lh {} \;
-          test -n "$(find bin -type f -name 'portweaver*.apk' -print -quit)"
-      - name: Upload HM2004 test APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: portweaver-hm2004-aarch64-cortex-a53
-          path: |
-            bin/packages/*/custom/portweaver*.apk
-            bin/targets/*/*/packages/portweaver*.apk
-          if-no-files-found: error
-          retention-days: 14
+  build-hm2004:
+    name: Build on PonWrt AN7581 (real HM2004 profile)
+    uses: xiaoneiyouxi/wrt_release/.github/workflows/release_wrt.yml@%F0%9F%92%A5
+    with:
+      model: lk_h3c_hm2004_du
+      test_only: true
+    permissions:
+      actions: write
+      contents: write
