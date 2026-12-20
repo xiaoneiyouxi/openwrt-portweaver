@@ -1,0 +1,75 @@
+name: Generate prebuilt LuCI package feed
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - hm2004-dashboard-test
+    paths:
+      - 'src/**'
+      - 'components/**'
+      - 'modules/**'
+      - 'types/**'
+      - 'utils/**'
+      - 'main.tsx'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'scripts/generate-luci-package.mjs'
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: hm2004-dashboard-test
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate LuCI package
+        run: pnpm package:generate
+
+      - name: Publish generated package branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          test -s dist/package/luci-app-portweaver/Makefile
+          test -s dist/package/luci-app-portweaver/htdocs/luci-static/resources/view/portweaver/config.js
+          test -s dist/package/luci-app-portweaver/htdocs/luci-static/resources/view/portweaver/async/portweaver-taplo.js
+
+          mkdir -p "$RUNNER_TEMP/generated-luci-app-portweaver"
+          cp -a dist/package/luci-app-portweaver/. "$RUNNER_TEMP/generated-luci-app-portweaver/"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin package
+          git checkout package
+
+          rm -rf package/luci-app-portweaver
+          mkdir -p package/luci-app-portweaver
+          cp -a "$RUNNER_TEMP/generated-luci-app-portweaver/." package/luci-app-portweaver/
+
+          if git diff --quiet -- package/luci-app-portweaver; then
+            echo "Generated LuCI package is already up to date."
+            exit 0
+          fi
+
+          git add package/luci-app-portweaver
+          git commit -m "build: update prebuilt LuCI package assets"
+          git push origin package
